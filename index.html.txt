@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Five Level Reflection Melee Game</title>
+<style>
+  body { margin:0; background:#f4f4f4; text-align:center; }
+  canvas { background:white; border:2px solid black; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="900" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let currentLevel = 0;
+
+const levels = [
+{question:"Level 1: What ideas from class stuck with me?",answer:"The idea of the digital dark age and losing access to our records."},
+{question:"Level 2: Something that changed how I think?",answer:"Meme Epigraphy changed how I view culture and interaction."},
+{question:"Level 3: Did anything surprise me?",answer:"The auction was surprisingly fun when choosing topics."},
+{question:"Level 4: Has class shifted how I think about digital culture?",answer:"Yes. I now reflect on how digital culture shapes my life."},
+{question:"Level 5: Connections to major or career?",answer:"Technology expands the humanities through digitization and research."}
+];
+
+let player={x:100,y:450,w:50,h:80,lives:3,vy:0,jumping:false};
+let enemy={x:700,y:450,w:50,h:80,lives:3,dir:-2};
+let bullets=[],enemyBullets=[],keys={},answerRevealed=false;
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+function resetLevel(){
+  player.lives=3;enemy.lives=3;bullets=[];enemyBullets=[];answerRevealed=false;
+  player.x=100;enemy.x=700;
+}
+
+function update(){
+  if(!answerRevealed){
+    if(keys["ArrowLeft"]) player.x-=5;
+    if(keys["ArrowRight"]) player.x+=5;
+    if(keys["ArrowUp"] && !player.jumping){player.vy=-15;player.jumping=true;}
+    if(player.jumping){player.y+=player.vy;player.vy+=1;if(player.y>=450){player.y=450;player.jumping=false;}}
+    if(keys["ArrowDown"]) player.h=40; else player.h=80;
+    if(keys[" "]){bullets.push({x:player.x+50,y:player.y+30}); keys[" "]=false;}
+
+    enemy.x+=enemy.dir;
+    if(enemy.x<=500||enemy.x>=850) enemy.dir*=-1;
+    if(Math.random()<0.02) enemyBullets.push({x:enemy.x,y:enemy.y+30});
+
+    bullets.forEach((b,i)=>{b.x+=10;if(b.x>900) bullets.splice(i,1);
+      if(b.x>enemy.x && b.x<enemy.x+enemy.w && b.y>enemy.y && b.y<enemy.y+enemy.h){enemy.lives--; bullets.splice(i,1);}});
+    enemyBullets.forEach((b,i)=>{b.x-=7;if(b.x<0) enemyBullets.splice(i,1);
+      if(b.x>player.x && b.x<player.x+player.w && b.y>player.y && b.y<player.y+player.h){player.lives--;enemyBullets.splice(i,1);}});
+    if(enemy.lives<=0) answerRevealed=true;
+    if(player.lives<=0) resetLevel();
+  }
+  if(answerRevealed && keys["Enter"]){
+    currentLevel++;
+    if(currentLevel>=levels.length){alert("Game Complete!"); currentLevel=0;}
+    resetLevel();
+    keys["Enter"]=false;
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,900,600);
+  ctx.fillStyle="blue"; ctx.fillRect(player.x,player.y,player.w,player.h);
+  ctx.fillStyle="red"; ctx.fillRect(enemy.x,enemy.y,enemy.w,enemy.h);
+  ctx.fillStyle="black"; bullets.forEach(b=>ctx.fillRect(b.x,b.y,10,5));
+  ctx.fillStyle="green"; enemyBullets.forEach(b=>ctx.fillRect(b.x,b.y,10,5));
+  ctx.fillStyle="black"; ctx.font="18px Arial";
+  ctx.fillText(levels[currentLevel].question,20,30);
+  ctx.fillText("Your Lives: "+player.lives+" | Enemy Lives: "+enemy.lives,20,60);
+  if(answerRevealed){ctx.fillStyle="green"; ctx.fillText(levels[currentLevel].answer,20,120);
+  ctx.fillText("Press ENTER for next level",20,150);}
+}
+
+function gameLoop(){update();draw();requestAnimationFrame(gameLoop);}
+gameLoop();
+</script>
+
+</body>
+</html>
